@@ -1,6 +1,6 @@
 require('dotenv').config();
 
-const { createBot } = require('./bot');
+const { createBot, enviarRegistroSlack } = require('./bot');
 
 async function main() {
   const bot = await createBot();
@@ -13,10 +13,11 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch((_erro) => {
+  main().catch(async (erro) => {
     console.error(
       'Não consegui iniciar. Confira as dependências, o Node e as variáveis do .env.'
     );
+    await enviarRegistroSlack('Falha ao iniciar o bot local', erro?.message || erro);
     process.exitCode = 1;
   });
 }

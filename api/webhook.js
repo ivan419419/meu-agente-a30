@@ -1,5 +1,5 @@
 const crypto = require('node:crypto');
-const { createBot } = require('../bot');
+const { createBot, enviarRegistroSlack } = require('../bot');
 
 let botPromise;
 
@@ -51,11 +51,13 @@ module.exports = async function handler(req, res) {
     } else if (Buffer.isBuffer(update)) {
       update = JSON.parse(update.toString('utf8'));
     }
-  } catch (_erro) {
+  } catch (erro) {
+    await enviarRegistroSlack('Falha ao decodificar atualização Telegram', erro?.message || 'JSON inválido.');
     return res.status(400).send('Invalid JSON');
   }
 
   if (!update || typeof update !== 'object' || Array.isArray(update)) {
+    await enviarRegistroSlack('Falha no webhook Telegram', 'Atualização inválida recebida após autenticação.');
     return res.status(400).send('Invalid update');
   }
 
@@ -63,8 +65,9 @@ module.exports = async function handler(req, res) {
     const bot = await obterBot();
     await bot.handleUpdate(update);
     return res.status(200).send('OK');
-  } catch (_erro) {
+  } catch (erro) {
     console.error('Webhook update failed.');
+    await enviarRegistroSlack('Falha ao processar webhook Telegram', erro?.message || erro);
     return res.status(500).send('Internal Server Error');
   }
 };
